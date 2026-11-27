@@ -6,28 +6,27 @@ using JewelryWorkshop.Views;
 namespace JewelryWorkshop.Controllers;
 
 /// <summary>
-/// Отдельный контроллер MVC для окна редактирования существующего клиента (ЛР3, пункт 3).
-/// Загружает текущие данные клиента, выполняет валидацию изменений, обновляет запись в репозитории
-/// и уведомляет главное окно через паттерн Наблюдатель.
+/// Контроллер MVC для редактирования существующего клиента (ЛР3, пункт 4).
+/// Использует единый класс окна ClientFormWindowView, настраивая его на отображение заполненных полей клиента.
 /// </summary>
 public class EditClientController
 {
     private const int DefaultPageSize = 5;
 
     private readonly Client_rep_base _repository;
-    private readonly EditClientWindowView _editView;
+    private readonly ClientFormWindowView _formView;
 
-    public EditClientController(Client_rep_base repository, EditClientWindowView editView)
+    public EditClientController(Client_rep_base repository, ClientFormWindowView formView)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(editView);
+        ArgumentNullException.ThrowIfNull(formView);
 
         _repository = repository;
-        _editView = editView;
+        _formView = formView;
     }
 
     /// <summary>
-    /// Открытие окна/вкладки редактирования клиента (GET /edit?id=...&returnPage=...).
+    /// Открытие окна редактирования с заполненными полями клиента (GET /edit?id=...&returnPage=...).
     /// </summary>
     public string HandleGetForm(NameValueCollection query)
     {
@@ -41,13 +40,28 @@ public class EditClientController
 
         if (!int.TryParse(query["id"], out int clientId))
         {
-            _editView.LoadFromClient(null, returnPage);
-            return _editView.RenderHtml();
+            ConfigureViewForEdit(0, returnPage);
+            _formView.ClientNotFound = true;
+            return _formView.RenderHtml();
         }
 
+        ConfigureViewForEdit(clientId, returnPage);
         Client? existingClient = _repository.GetById(clientId);
-        _editView.LoadFromClient(existingClient, returnPage);
-        return _editView.RenderHtml();
+        if (existingClient is null)
+        {
+            _formView.ClientNotFound = true;
+            return _formView.RenderHtml();
+        }
+
+        _formView.LastName = existingClient.LastName;
+        _formView.FirstName = existingClient.FirstName;
+        _formView.MiddleName = existingClient.MiddleName ?? string.Empty;
+        _formView.Phone = existingClient.Phone;
+        _formView.Email = existingClient.Email ?? string.Empty;
+        _formView.PassportSeriesNumber = existingClient.PassportSeriesNumber;
+        _formView.Address = existingClient.Address ?? string.Empty;
+
+        return _formView.RenderHtml();
     }
 
     /// <summary>
@@ -65,9 +79,12 @@ public class EditClientController
 
         if (!int.TryParse(formData["id"], out int clientId) || clientId <= 0)
         {
-            _editView.LoadFromClient(null, returnPage);
-            return _editView.RenderHtml();
+            ConfigureViewForEdit(0, returnPage);
+            _formView.ClientNotFound = true;
+            return _formView.RenderHtml();
         }
+
+        ConfigureViewForEdit(clientId, returnPage);
 
         string lastName = formData["lastName"]?.Trim() ?? string.Empty;
         string firstName = formData["firstName"]?.Trim() ?? string.Empty;
@@ -77,16 +94,13 @@ public class EditClientController
         string passport = formData["passportSeriesNumber"]?.Trim() ?? string.Empty;
         string address = formData["address"]?.Trim() ?? string.Empty;
 
-        _editView.ClientNotFound = false;
-        _editView.ClientId = clientId;
-        _editView.ReturnPage = returnPage;
-        _editView.LastName = lastName;
-        _editView.FirstName = firstName;
-        _editView.MiddleName = middleName;
-        _editView.Phone = phone;
-        _editView.Email = email;
-        _editView.PassportSeriesNumber = passport;
-        _editView.Address = address;
+        _formView.LastName = lastName;
+        _formView.FirstName = firstName;
+        _formView.MiddleName = middleName;
+        _formView.Phone = phone;
+        _formView.Email = email;
+        _formView.PassportSeriesNumber = passport;
+        _formView.Address = address;
 
         try
         {
@@ -103,8 +117,8 @@ public class EditClientController
             bool replaced = _repository.ReplaceById(clientId, updatedClient);
             if (!replaced)
             {
-                _editView.ClientNotFound = true;
-                return _editView.RenderHtml();
+                _formView.ClientNotFound = true;
+                return _formView.RenderHtml();
             }
 
             _repository.WriteAll();
@@ -112,20 +126,33 @@ public class EditClientController
             // Уведомляем наблюдателей (MainWindowView) об обновлении текущей страницы главного окна
             _repository.NotifyListUpdated(returnPage, DefaultPageSize);
 
-            _editView.ErrorMessage = null;
-            _editView.IsSavedSuccessfully = true;
+            _formView.ErrorMessage = null;
+            _formView.IsSavedSuccessfully = true;
         }
         catch (ArgumentException ex)
         {
-            _editView.IsSavedSuccessfully = false;
-            _editView.ErrorMessage = $"Ошибка валидации: {ex.Message}";
+            _formView.IsSavedSuccessfully = false;
+            _formView.ErrorMessage = $"Ошибка валидации: {ex.Message}";
         }
         catch (Exception ex)
         {
-            _editView.IsSavedSuccessfully = false;
-            _editView.ErrorMessage = $"Ошибка сохранения в БД (проверьте уникальность телефона и паспорта): {ex.Message}";
+            _formView.IsSavedSuccessfully = false;
+            _formView.ErrorMessage = $"Ошибка сохранения в БД (проверьте уникальность телефона и паспорта): {ex.Message}";
         }
 
-        return _editView.RenderHtml();
+        return _formView.RenderHtml();
+    }
+
+    private void ConfigureViewForEdit(int clientId, int returnPage)
+    {
+        _formView.Title = $"Редактирование клиента #{clientId}";
+        _formView.FormAction = "/edit";
+        _formView.SubmitButtonText = "Сохранить изменения";
+        _formView.SuccessMessage = "Данные клиента успешно обновлены!";
+        _formView.ClientId = clientId;
+        _formView.ClientNotFound = false;
+        _formView.ReturnPage = returnPage;
+        _formView.ErrorMessage = null;
+        _formView.IsSavedSuccessfully = false;
     }
 }

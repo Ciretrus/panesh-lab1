@@ -6,27 +6,27 @@ using JewelryWorkshop.Views;
 namespace JewelryWorkshop.Controllers;
 
 /// <summary>
-/// Отдельный контроллер MVC для окна добавления нового клиента (ЛР3, пункт 2).
-/// Выполняет валидацию входных данных, добавление в репозиторий и уведомление главного окна через Наблюдатель.
+/// Контроллер MVC для добавления нового клиента (ЛР3, пункт 4).
+/// Использует единый класс окна ClientFormWindowView, настраивая его на отображение пустых полей.
 /// </summary>
 public class AddClientController
 {
     private const int DefaultPageSize = 5;
 
     private readonly Client_rep_base _repository;
-    private readonly AddClientWindowView _addView;
+    private readonly ClientFormWindowView _formView;
 
-    public AddClientController(Client_rep_base repository, AddClientWindowView addView)
+    public AddClientController(Client_rep_base repository, ClientFormWindowView formView)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(addView);
+        ArgumentNullException.ThrowIfNull(formView);
 
         _repository = repository;
-        _addView = addView;
+        _formView = formView;
     }
 
     /// <summary>
-    /// Открытие окна/вкладки добавления клиента (GET /add).
+    /// Открытие окна добавления клиента с пустыми полями (GET /add).
     /// </summary>
     public string HandleGetForm(NameValueCollection query)
     {
@@ -38,8 +38,16 @@ public class AddClientController
             returnPage = parsedPage;
         }
 
-        _addView.Reset(returnPage);
-        return _addView.RenderHtml();
+        ConfigureViewForAdd(returnPage);
+        _formView.LastName = string.Empty;
+        _formView.FirstName = string.Empty;
+        _formView.MiddleName = string.Empty;
+        _formView.Phone = string.Empty;
+        _formView.Email = string.Empty;
+        _formView.PassportSeriesNumber = string.Empty;
+        _formView.Address = string.Empty;
+
+        return _formView.RenderHtml();
     }
 
     /// <summary>
@@ -55,6 +63,8 @@ public class AddClientController
             returnPage = parsedPage;
         }
 
+        ConfigureViewForAdd(returnPage);
+
         string lastName = formData["lastName"]?.Trim() ?? string.Empty;
         string firstName = formData["firstName"]?.Trim() ?? string.Empty;
         string middleName = formData["middleName"]?.Trim() ?? string.Empty;
@@ -63,14 +73,13 @@ public class AddClientController
         string passport = formData["passportSeriesNumber"]?.Trim() ?? string.Empty;
         string address = formData["address"]?.Trim() ?? string.Empty;
 
-        _addView.ReturnPage = returnPage;
-        _addView.LastName = lastName;
-        _addView.FirstName = firstName;
-        _addView.MiddleName = middleName;
-        _addView.Phone = phone;
-        _addView.Email = email;
-        _addView.PassportSeriesNumber = passport;
-        _addView.Address = address;
+        _formView.LastName = lastName;
+        _formView.FirstName = firstName;
+        _formView.MiddleName = middleName;
+        _formView.Phone = phone;
+        _formView.Email = email;
+        _formView.PassportSeriesNumber = passport;
+        _formView.Address = address;
 
         try
         {
@@ -90,20 +99,33 @@ public class AddClientController
             // Уведомляем наблюдателей (MainWindowView) об обновлении текущей страницы главного окна
             _repository.NotifyListUpdated(returnPage, DefaultPageSize);
 
-            _addView.ErrorMessage = null;
-            _addView.IsSavedSuccessfully = true;
+            _formView.ErrorMessage = null;
+            _formView.IsSavedSuccessfully = true;
         }
         catch (ArgumentException ex)
         {
-            _addView.IsSavedSuccessfully = false;
-            _addView.ErrorMessage = $"Ошибка валидации: {ex.Message}";
+            _formView.IsSavedSuccessfully = false;
+            _formView.ErrorMessage = $"Ошибка валидации: {ex.Message}";
         }
         catch (Exception ex)
         {
-            _addView.IsSavedSuccessfully = false;
-            _addView.ErrorMessage = $"Ошибка сохранения в БД (проверьте уникальность телефона и паспорта): {ex.Message}";
+            _formView.IsSavedSuccessfully = false;
+            _formView.ErrorMessage = $"Ошибка сохранения в БД (проверьте уникальность телефона и паспорта): {ex.Message}";
         }
 
-        return _addView.RenderHtml();
+        return _formView.RenderHtml();
+    }
+
+    private void ConfigureViewForAdd(int returnPage)
+    {
+        _formView.Title = "Добавление нового клиента";
+        _formView.FormAction = "/add";
+        _formView.SubmitButtonText = "Сохранить клиента";
+        _formView.SuccessMessage = "Клиент успешно добавлен!";
+        _formView.ClientId = null;
+        _formView.ClientNotFound = false;
+        _formView.ReturnPage = returnPage;
+        _formView.ErrorMessage = null;
+        _formView.IsSavedSuccessfully = false;
     }
 }
