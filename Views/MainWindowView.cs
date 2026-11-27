@@ -1,0 +1,171 @@
+using System.Net;
+using System.Text;
+using JewelryWorkshop.Models;
+using JewelryWorkshop.Observer;
+
+namespace JewelryWorkshop.Views;
+
+/// <summary>
+/// Класс главного окна (View) веб-приложения (ЛР3, пункт 1).
+/// Не содержит бизнес-логики: только отображает таблицу с краткой информацией (ClientShort)
+/// и всплывающее окно с полной информацией (Client), полученной через паттерн Наблюдатель.
+/// </summary>
+public class MainWindowView : IRepositoryObserver
+{
+    private IReadOnlyList<ClientShort> _shortClients = Array.Empty<ClientShort>();
+    private int _totalCount;
+    private Client? _selectedClient;
+    private bool _showDetailsModal;
+
+    public int CurrentPage { get; set; } = 1;
+    public int PageSize { get; set; } = 5;
+    public int TotalPages { get; set; } = 1;
+
+    // --- Реализация интерфейса IRepositoryObserver ---
+
+    public void OnClientsListUpdated(IReadOnlyList<ClientShort> shortClients, int totalCount)
+    {
+        _shortClients = shortClients;
+        _totalCount = totalCount;
+    }
+
+    public void OnClientDetailsLoaded(Client? client)
+    {
+        _selectedClient = client;
+        _showDetailsModal = true;
+    }
+
+    public void ClearDetailsModal()
+    {
+        _selectedClient = null;
+        _showDetailsModal = false;
+    }
+
+    /// <summary>
+    /// Отрисовка HTML-страницы главного окна.
+    /// </summary>
+    public string RenderHtml()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("<!DOCTYPE html>");
+        sb.AppendLine("<html lang=\"ru\">");
+        sb.AppendLine("<head>");
+        sb.AppendLine("  <meta charset=\"UTF-8\">");
+        sb.AppendLine("  <title>Ювелирная мастерская — Список клиентов</title>");
+        sb.AppendLine("  <style>");
+        sb.AppendLine("    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 24px; }");
+        sb.AppendLine("    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
+        sb.AppendLine("    h1 { margin-top: 0; color: #2c3e50; font-size: 24px; }");
+        sb.AppendLine("    .meta { color: #555; margin-bottom: 16px; }");
+        sb.AppendLine("    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }");
+        sb.AppendLine("    th, td { border: 1px solid #dfe4ea; padding: 10px 14px; text-align: left; }");
+        sb.AppendLine("    th { background: #2c3e50; color: #fff; }");
+        sb.AppendLine("    tr:nth-child(even) { background: #f8f9fa; }");
+        sb.AppendLine("    tr:hover { background: #eef3f8; }");
+        sb.AppendLine("    .btn { display: inline-block; padding: 6px 12px; border-radius: 5px; text-decoration: none; font-size: 13px; margin-right: 6px; }");
+        sb.AppendLine("    .btn-primary { background: #3498db; color: #fff; }");
+        sb.AppendLine("    .btn-secondary { background: #7f8c8d; color: #fff; }");
+        sb.AppendLine("    .pagination { display: flex; gap: 8px; align-items: center; margin-top: 12px; }");
+        sb.AppendLine("    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }");
+        sb.AppendLine("    .modal { background: #fff; padding: 24px 30px; border-radius: 10px; max-width: 520px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }");
+        sb.AppendLine("    .modal h2 { margin-top: 0; color: #2c3e50; }");
+        sb.AppendLine("    .detail-row { margin: 8px 0; border-bottom: 1px solid #eee; padding-bottom: 6px; }");
+        sb.AppendLine("    .detail-label { font-weight: 600; color: #555; display: inline-block; width: 170px; }");
+        sb.AppendLine("  </style>");
+        sb.AppendLine("</head>");
+        sb.AppendLine("<body>");
+        sb.AppendLine("  <div class=\"container\">");
+        sb.AppendLine("    <h1>Ювелирная мастерская — Клиенты (Краткая информация)</h1>");
+        sb.AppendLine($"    <div class=\"meta\">Всего клиентов в базе: <strong>{_totalCount}</strong> | Страница {CurrentPage} из {TotalPages}</div>");
+        sb.AppendLine("    <table>");
+        sb.AppendLine("      <thead>");
+        sb.AppendLine("        <tr>");
+        sb.AppendLine("          <th>ID</th>");
+        sb.AppendLine("          <th>Фамилия И. О.</th>");
+        sb.AppendLine("          <th>Телефон</th>");
+        sb.AppendLine("          <th>Серия и номер паспорта</th>");
+        sb.AppendLine("          <th>Полная информация</th>");
+        sb.AppendLine("        </tr>");
+        sb.AppendLine("      </thead>");
+        sb.AppendLine("      <tbody>");
+
+        if (_shortClients.Count == 0)
+        {
+            sb.AppendLine("        <tr><td colspan=\"5\">Список клиентов пуст.</td></tr>");
+        }
+        else
+        {
+            foreach (ClientShort client in _shortClients)
+            {
+                sb.AppendLine("        <tr>");
+                sb.AppendLine($"          <td>{client.Id}</td>");
+                sb.AppendLine($"          <td>{WebUtility.HtmlEncode(client.ShortName)}</td>");
+                sb.AppendLine($"          <td>{WebUtility.HtmlEncode(client.Phone)}</td>");
+                sb.AppendLine($"          <td>{WebUtility.HtmlEncode(client.PassportSeriesNumber)}</td>");
+                sb.AppendLine("          <td>");
+                sb.AppendLine($"            <a class=\"btn btn-primary\" href=\"/?page={CurrentPage}&detailsId={client.Id}\">Окно поверх</a>");
+                sb.AppendLine($"            <a class=\"btn btn-secondary\" href=\"/details?id={client.Id}\" target=\"_blank\">В новой вкладке</a>");
+                sb.AppendLine("          </td>");
+                sb.AppendLine("        </tr>");
+            }
+        }
+
+        sb.AppendLine("      </tbody>");
+        sb.AppendLine("    </table>");
+
+        sb.AppendLine("    <div class=\"pagination\">");
+        if (CurrentPage > 1)
+        {
+            sb.AppendLine($"      <a class=\"btn btn-secondary\" href=\"/?page={CurrentPage - 1}\">&laquo; Назад</a>");
+        }
+
+        for (int p = 1; p <= TotalPages; p++)
+        {
+            string activeClass = p == CurrentPage ? "btn-primary" : "btn-secondary";
+            sb.AppendLine($"      <a class=\"btn {activeClass}\" href=\"/?page={p}\">{p}</a>");
+        }
+
+        if (CurrentPage < TotalPages)
+        {
+            sb.AppendLine($"      <a class=\"btn btn-secondary\" href=\"/?page={CurrentPage + 1}\">Вперёд &raquo;</a>");
+        }
+
+        sb.AppendLine("    </div>");
+        sb.AppendLine("  </div>");
+
+        if (_showDetailsModal)
+        {
+            RenderDetailsModal(sb);
+        }
+
+        sb.AppendLine("</body>");
+        sb.AppendLine("</html>");
+        return sb.ToString();
+    }
+
+    private void RenderDetailsModal(StringBuilder sb)
+    {
+        sb.AppendLine("  <div class=\"modal-backdrop\">");
+        sb.AppendLine("    <div class=\"modal\">");
+        if (_selectedClient is null)
+        {
+            sb.AppendLine("      <h2>Клиент не найден</h2>");
+        }
+        else
+        {
+            sb.AppendLine($"      <h2>Полная информация о клиенте #{_selectedClient.Id}</h2>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">ID:</span> {_selectedClient.Id}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Фамилия:</span> {WebUtility.HtmlEncode(_selectedClient.LastName)}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Имя:</span> {WebUtility.HtmlEncode(_selectedClient.FirstName)}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Отчество:</span> {WebUtility.HtmlEncode(_selectedClient.MiddleName ?? "—")}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Телефон:</span> {WebUtility.HtmlEncode(_selectedClient.Phone)}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Email:</span> {WebUtility.HtmlEncode(_selectedClient.Email ?? "—")}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Паспорт:</span> {WebUtility.HtmlEncode(_selectedClient.PassportSeriesNumber)}</div>");
+            sb.AppendLine($"      <div class=\"detail-row\"><span class=\"detail-label\">Адрес:</span> {WebUtility.HtmlEncode(_selectedClient.Address ?? "—")}</div>");
+        }
+
+        sb.AppendLine($"      <div style=\"margin-top: 18px; text-align: right;\"><a class=\"btn btn-primary\" href=\"/?page={CurrentPage}\">Закрыть окно</a></div>");
+        sb.AppendLine("    </div>");
+        sb.AppendLine("  </div>");
+    }
+}

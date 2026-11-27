@@ -1,42 +1,52 @@
+using System.Collections.Specialized;
+using JewelryWorkshop.Controllers;
 using JewelryWorkshop.Models;
 using JewelryWorkshop.Repositories;
+using JewelryWorkshop.Views;
+using JewelryWorkshop.Web;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-Console.WriteLine("=== Лабораторная работа 2: Пункт 6 (Паттерн Адаптер: Client_rep_DB_Adapter в иерархии Client_rep_base) ===\n");
+Console.WriteLine("=== Лабораторная работа 3: Пункт 1 (Web-приложение MVC без фреймворка + Паттерн Наблюдатель) ===\n");
 
-string jsonPath = Path.Combine(AppContext.BaseDirectory, "data", "clients.json");
-string yamlPath = Path.Combine(AppContext.BaseDirectory, "data", "clients.yaml");
-if (File.Exists(jsonPath)) File.Delete(jsonPath);
-if (File.Exists(yamlPath)) File.Delete(yamlPath);
-
+// Инициализируем Модель (Репозиторий БД через Адаптер в иерархии Client_rep_base)
 var dbRepo = new Client_rep_DB();
-dbRepo.ClearAll();
+Client_rep_base repository = new Client_rep_DB_Adapter(dbRepo);
 
-// Все три источника данных (JSON, YAML и БД через Адаптер) работают через единый базовый класс Client_rep_base
-List<Client_rep_base> repositories = new()
+// Если таблица пуста — добавим начальные демонстрационные данные
+if (repository.GetCount() == 0)
 {
-    new Client_rep_json(jsonPath),
-    new Client_rep_yaml(yamlPath),
-    new Client_rep_DB_Adapter(dbRepo)
+    repository.Add(new Client(1, "Яковлев", "Яков", "Яковлевич", "+79990001122", "yakov@mail.ru", "0315 111222", "г. Краснодар, ул. Северная, 1"));
+    repository.Add(new Client(1, "Алексеев", "Алексей", "Алексеевич", "+79990002233", "alex@mail.ru", "0315 222333", "г. Сочи, ул. Морская, 15"));
+    repository.Add(new Client(1, "Борисов", "Борис", null, "+79990003344", null, "0315 333444", "г. Анапа, пр. Революции, 8"));
+    repository.Add(new Client(1, "Викторов", "Виктор", "Викторович", "+79990004455", "viktor@mail.ru", "0315 444555", "г. Новороссийск, наб. Адмирала Серебрякова, 5"));
+}
+
+// Инициализируем Представления (Views — без бизнес-логики) и Контроллер (MainController)
+var mainView = new MainWindowView();
+var detailsView = new ClientDetailsView();
+var mainController = new MainController(repository, mainView, detailsView);
+
+if (args.Contains("--verify"))
+{
+    string mainHtml = mainController.HandleMainPage(new NameValueCollection { ["page"] = "1" });
+    string detailsHtml = mainController.HandleDetailsTab(new NameValueCollection { ["id"] = "1" });
+    Console.WriteLine($"[VERIFY] Главная страница успешно сформирована ({mainHtml.Length} символов).");
+    Console.WriteLine($"[VERIFY] Вкладка полной информации о клиенте успешно сформирована через паттерн Наблюдатель ({detailsHtml.Length} символов).");
+    return;
+}
+
+const string url = "http://localhost:5000/";
+using var server = new SimpleHttpServer(url, mainController);
+using var cts = new CancellationTokenSource();
+
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cts.Cancel();
+    server.Stop();
 };
 
-foreach (Client_rep_base repo in repositories)
-{
-    Console.WriteLine($"--- Работа через единый интерфейс Client_rep_base: {repo.GetType().Name} ---");
-
-    Client added1 = repo.Add(new Client(1, "Яковлев", "Яков", "Яковлевич", "+79990001122", "yakov@mail.ru", "0315 111222", "г. Краснодар"));
-    Client added2 = repo.Add(new Client(1, "Алексеев", "Алексей", "Алексеевич", "+79990002233", "alex@mail.ru", "0315 222333", "г. Сочи"));
-
-    repo.ReplaceById(added2.Id, new Client(1, "Алексеев", "Алексей", "Сергеевич", "+79990002299", "alex_new@mail.ru", "0315 222333", "г. Анапа"));
-    repo.WriteAll();
-
-    Console.WriteLine($"Всего элементов (GetCount): {repo.GetCount()}");
-    Console.WriteLine($"Получение по ID={added2.Id} (GetById): {repo.GetById(added2.Id)}");
-    Console.WriteLine("Краткий список (Get_k_n_short_list):");
-    foreach (ClientShort sc in repo.Get_k_n_short_list(1, 10))
-    {
-        Console.WriteLine($"  {sc}");
-    }
-    Console.WriteLine();
-}
+Console.WriteLine($"Сервер запущен: {url}");
+Console.WriteLine("Откройте ссылку в браузере. Для остановки нажмите Ctrl+C.");
+await server.StartAsync(cts.Token).ConfigureAwait(false);

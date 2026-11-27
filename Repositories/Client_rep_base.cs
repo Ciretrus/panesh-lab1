@@ -1,13 +1,16 @@
 using JewelryWorkshop.Models;
+using JewelryWorkshop.Observer;
 
 namespace JewelryWorkshop.Repositories;
 
 /// <summary>
-/// Базовый абстрактный класс репозитория клиентов (ЛР2, пункт 3).
-/// Инкапсулирует всю общую логику работы со списком сущностей, устраняя дублирование кода между JSON и YAML.
+/// Базовый абстрактный класс репозитория клиентов (ЛР2, пункт 3; ЛР3, пункт 1 — Subject паттерна Наблюдатель).
+/// Инкапсулирует общую логику работы со списком сущностей и механизм уведомления наблюдателей.
 /// </summary>
-public abstract class Client_rep_base
+public abstract class Client_rep_base : IObservableRepository
 {
+    private readonly List<IRepositoryObserver> _observers = new();
+
     protected string FilePath { get; } = string.Empty;
     protected List<Client> Clients { get; set; } = new();
 
@@ -22,6 +25,46 @@ public abstract class Client_rep_base
 
         FilePath = filePath;
     }
+
+    // --- Реализация паттерна Наблюдатель (IObservableRepository) ---
+
+    public void Attach(IRepositoryObserver observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        if (!_observers.Contains(observer))
+        {
+            _observers.Add(observer);
+        }
+    }
+
+    public void Detach(IRepositoryObserver observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        _observers.Remove(observer);
+    }
+
+    public void NotifyListUpdated(int k, int n)
+    {
+        List<ClientShort> shortList = Get_k_n_short_list(k, n);
+        int totalCount = GetCount();
+
+        foreach (IRepositoryObserver observer in _observers)
+        {
+            observer.OnClientsListUpdated(shortList, totalCount);
+        }
+    }
+
+    public void NotifyClientDetailsLoaded(int id)
+    {
+        Client? client = GetById(id);
+
+        foreach (IRepositoryObserver observer in _observers)
+        {
+            observer.OnClientDetailsLoaded(client);
+        }
+    }
+
+    // --- Базовые операции репозитория ---
 
     /// <summary>
     /// a. Чтение всех значений из файла (реализуется в конкретном формате наследника).
