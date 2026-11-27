@@ -7,7 +7,7 @@ using JewelryWorkshop.Web;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-Console.WriteLine("=== Лабораторная работа 3: Пункт 1 (Web-приложение MVC без фреймворка + Паттерн Наблюдатель) ===\n");
+Console.WriteLine("=== Лабораторная работа 3: Пункт 2 (Добавление клиента в новом окне/вкладке с отдельным контроллером MVC) ===\n");
 
 // Инициализируем Модель (Репозиторий БД через Адаптер в иерархии Client_rep_base)
 var dbRepo = new Client_rep_DB();
@@ -22,22 +22,32 @@ if (repository.GetCount() == 0)
     repository.Add(new Client(1, "Викторов", "Виктор", "Викторович", "+79990004455", "viktor@mail.ru", "0315 444555", "г. Новороссийск, наб. Адмирала Серебрякова, 5"));
 }
 
-// Инициализируем Представления (Views — без бизнес-логики) и Контроллер (MainController)
+// Инициализируем Представления (Views — без бизнес-логики) и Контроллеры (для каждого окна — свой контроллер)
 var mainView = new MainWindowView();
 var detailsView = new ClientDetailsView();
+var addClientView = new AddClientWindowView();
+
 var mainController = new MainController(repository, mainView, detailsView);
+var addClientController = new AddClientController(repository, addClientView);
 
 if (args.Contains("--verify"))
 {
-    string mainHtml = mainController.HandleMainPage(new NameValueCollection { ["page"] = "1" });
-    string detailsHtml = mainController.HandleDetailsTab(new NameValueCollection { ["id"] = "1" });
-    Console.WriteLine($"[VERIFY] Главная страница успешно сформирована ({mainHtml.Length} символов).");
-    Console.WriteLine($"[VERIFY] Вкладка полной информации о клиенте успешно сформирована через паттерн Наблюдатель ({detailsHtml.Length} символов).");
+    string getFormHtml = addClientController.HandleGetForm(new NameValueCollection { ["returnPage"] = "1" });
+    string invalidPostHtml = addClientController.HandlePostForm(new NameValueCollection
+    {
+        ["returnPage"] = "1",
+        ["lastName"] = "Тестов123",
+        ["firstName"] = "Тест",
+        ["phone"] = "123",
+        ["passportSeriesNumber"] = "000"
+    });
+    Console.WriteLine($"[VERIFY] Форма добавления открыта ({getFormHtml.Length} символов).");
+    Console.WriteLine($"[VERIFY] Валидация некорректного ввода сработала: {invalidPostHtml.Contains("Ошибка валидации", StringComparison.Ordinal)}");
     return;
 }
 
 const string url = "http://localhost:5000/";
-using var server = new SimpleHttpServer(url, mainController);
+using var server = new SimpleHttpServer(url, mainController, addClientController);
 using var cts = new CancellationTokenSource();
 
 Console.CancelKeyPress += (_, e) =>

@@ -1,27 +1,32 @@
+using System.Collections.Specialized;
 using System.Net;
 using System.Text;
+using System.Web;
 using JewelryWorkshop.Controllers;
 
 namespace JewelryWorkshop.Web;
 
 /// <summary>
 /// Легковесный HTTP-сервер без использования внешних web-фреймворков (на базе стандартного HttpListener).
-/// Перенаправляет HTTP-запросы в контроллер MVC (ЛР3, пункт 1).
+/// Перенаправляет HTTP-запросы в контроллеры MVC (ЛР3, пункты 1-2).
 /// </summary>
 public sealed class SimpleHttpServer : IDisposable
 {
     private readonly HttpListener _listener = new();
     private readonly MainController _mainController;
+    private readonly AddClientController _addClientController;
 
-    public SimpleHttpServer(string prefix, MainController mainController)
+    public SimpleHttpServer(string prefix, MainController mainController, AddClientController addClientController)
     {
         if (string.IsNullOrWhiteSpace(prefix))
             throw new ArgumentException("Префикс URL не может быть пустым.", nameof(prefix));
 
         ArgumentNullException.ThrowIfNull(mainController);
+        ArgumentNullException.ThrowIfNull(addClientController);
 
         _listener.Prefixes.Add(prefix);
         _mainController = mainController;
+        _addClientController = addClientController;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -62,6 +67,7 @@ public sealed class SimpleHttpServer : IDisposable
         try
         {
             string path = request.Url?.AbsolutePath ?? "/";
+            string method = request.HttpMethod.ToUpperInvariant();
             string html;
             int statusCode = 200;
 
@@ -72,6 +78,18 @@ public sealed class SimpleHttpServer : IDisposable
             else if (string.Equals(path, "/details", StringComparison.OrdinalIgnoreCase))
             {
                 html = _mainController.HandleDetailsTab(request.QueryString);
+            }
+            else if (string.Equals(path, "/add", StringComparison.OrdinalIgnoreCase))
+            {
+                if (method == "POST")
+                {
+                    NameValueCollection formData = ReadFormData(request);
+                    html = _addClientController.HandlePostForm(formData);
+                }
+                else
+                {
+                    html = _addClientController.HandleGetForm(request.QueryString);
+                }
             }
             else
             {
@@ -86,6 +104,18 @@ public sealed class SimpleHttpServer : IDisposable
             string errorHtml = $"<html><body><h1>Ошибка: {WebUtility.HtmlEncode(ex.Message)}</h1><a href=\"/\">На главную</a></body></html>";
             WriteHtmlResponse(response, errorHtml, 500);
         }
+    }
+
+    private static NameValueCollection ReadFormData(HttpListenerRequest request)
+    {
+        if (!request.HasEntityBody)
+        {
+            return new NameValueCollection();
+        }
+
+        using var reader = new StreamReader(request.InputStream, request.ContentEncoding ?? Encoding.UTF8);
+        string body = reader.ReadToEnd();
+        return HttpUtility.ParseQueryString(body, Encoding.UTF8);
     }
 
     private static void WriteHtmlResponse(HttpListenerResponse response, string html, int statusCode)
