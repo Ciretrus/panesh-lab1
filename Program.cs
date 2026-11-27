@@ -7,7 +7,7 @@ using JewelryWorkshop.Web;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-Console.WriteLine("=== Лабораторная работа 3: Пункт 4 (Единый класс окна ClientFormWindowView и два контроллера) ===\n");
+Console.WriteLine("=== Лабораторная работа 3: Пункт 5 (Удаление записи в MVC с уведомлением Наблюдателя) ===\n");
 
 // Инициализируем Модель (Репозиторий БД через Адаптер в иерархии Client_rep_base)
 var dbRepo = new Client_rep_DB();
@@ -22,7 +22,6 @@ if (repository.GetCount() == 0)
     repository.Add(new Client(1, "Викторов", "Виктор", "Викторович", "+79990004455", "viktor@mail.ru", "0315 444555", "г. Новороссийск, наб. Адмирала Серебрякова, 5"));
 }
 
-// Один класс окна формы (ClientFormWindowView), управляемый двумя разными контроллерами (AddClientController и EditClientController)
 var mainView = new MainWindowView();
 var detailsView = new ClientDetailsView();
 var formWindowView = new ClientFormWindowView();
@@ -33,15 +32,16 @@ var editClientController = new EditClientController(repository, formWindowView);
 
 if (args.Contains("--verify"))
 {
-    int firstId = repository.Get_k_n_short_list(1, 1)[0].Id;
-    string addHtml = addClientController.HandleGetForm(new NameValueCollection { ["returnPage"] = "1" });
-    string editHtml = editClientController.HandleGetForm(new NameValueCollection
+    Client tempClient = repository.Add(new Client(1, "Удаляемый", "Клиент", null, "+79995556677", null, "0319 555666", null));
+    int countBefore = repository.GetCount();
+    string deleteHtml = mainController.HandleDeleteClient(new NameValueCollection
     {
-        ["id"] = firstId.ToString(),
+        ["id"] = tempClient.Id.ToString(),
         ["returnPage"] = "1"
     });
-    Console.WriteLine($"[VERIFY] Единое окно в режиме добавления (пустые поля): {addHtml.Contains("Добавление нового клиента", StringComparison.Ordinal)}");
-    Console.WriteLine($"[VERIFY] Единое окно в режиме редактирования (заполненные поля): {editHtml.Contains($"Редактирование клиента #{firstId}", StringComparison.Ordinal)}");
+    int countAfter = repository.GetCount();
+    Console.WriteLine($"[VERIFY] Клиент ID={tempClient.Id} удалён через MainController: было {countBefore}, стало {countAfter}.");
+    Console.WriteLine($"[VERIFY] Главное окно обновилось через Наблюдатель: {deleteHtml.Contains("успешно удалён", StringComparison.Ordinal)}");
     return;
 }
 

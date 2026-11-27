@@ -8,7 +8,7 @@ namespace JewelryWorkshop.Web;
 
 /// <summary>
 /// Легковесный HTTP-сервер без использования внешних web-фреймворков (на базе стандартного HttpListener).
-/// Перенаправляет HTTP-запросы в контроллеры MVC (ЛР3, пункты 1-3).
+/// Перенаправляет HTTP-запросы в контроллеры MVC (ЛР3, пункты 1-5).
 /// </summary>
 public sealed class SimpleHttpServer : IDisposable
 {
@@ -109,6 +109,13 @@ public sealed class SimpleHttpServer : IDisposable
                 {
                     html = _editClientController.HandleGetForm(request.QueryString);
                 }
+            }
+            else if (string.Equals(path, "/delete", StringComparison.OrdinalIgnoreCase))
+            {
+                NameValueCollection parameters = method == "POST"
+                    ? ReadFormData(request)
+                    : request.QueryString;
+                html = _mainController.HandleDeleteClient(parameters);
             }
             else
             {

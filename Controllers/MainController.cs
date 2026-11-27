@@ -5,7 +5,7 @@ using JewelryWorkshop.Views;
 namespace JewelryWorkshop.Controllers;
 
 /// <summary>
-/// Главный контроллер MVC (ЛР3, пункт 1).
+/// Главный контроллер MVC (ЛР3, пункты 1-5).
 /// Содержит всю логику координации между Репозиторием (Model) и Окнами отображения (View).
 /// Подписывает представления на репозиторий через паттерн Наблюдатель.
 /// </summary>
@@ -45,19 +45,8 @@ public class MainController
             page = parsedPage;
         }
 
-        int totalCount = _repository.GetCount();
-        int totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / DefaultPageSize));
-        if (page > totalPages)
-        {
-            page = totalPages;
-        }
-
-        _mainView.CurrentPage = page;
-        _mainView.PageSize = DefaultPageSize;
-        _mainView.TotalPages = totalPages;
-
-        // Репозиторий уведомляет наблюдателей (MainWindowView) о списке k-й страницы из n элементов
-        _repository.NotifyListUpdated(page, DefaultPageSize);
+        _mainView.StatusMessage = null;
+        RefreshMainViewPage(page);
 
         // Если запрошен просмотр полной информации во всплывающем окне поверх главного
         if (int.TryParse(query["detailsId"], out int detailsId))
@@ -90,5 +79,55 @@ public class MainController
         }
 
         return _detailsView.RenderHtml();
+    }
+
+    /// <summary>
+    /// Обработка удаления клиента по ID (ЛР3, пункт 5) с обновлением главного окна через паттерн Наблюдатель.
+    /// </summary>
+    public string HandleDeleteClient(NameValueCollection parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+
+        int returnPage = 1;
+        if (int.TryParse(parameters["returnPage"], out int parsedPage) && parsedPage >= 1)
+        {
+            returnPage = parsedPage;
+        }
+
+        if (int.TryParse(parameters["id"], out int clientId))
+        {
+            bool deleted = _repository.DeleteById(clientId);
+            if (deleted)
+            {
+                _repository.WriteAll();
+                _mainView.StatusMessage = $"Клиент #{clientId} успешно удалён.";
+            }
+            else
+            {
+                _mainView.StatusMessage = $"Клиент #{clientId} не найден.";
+            }
+        }
+        else
+        {
+            _mainView.StatusMessage = "Некорректный ID клиента для удаления.";
+        }
+
+        _mainView.ClearDetailsModal();
+        RefreshMainViewPage(returnPage);
+        return _mainView.RenderHtml();
+    }
+
+    private void RefreshMainViewPage(int requestedPage)
+    {
+        int totalCount = _repository.GetCount();
+        int totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / DefaultPageSize));
+        int page = Math.Clamp(requestedPage, 1, totalPages);
+
+        _mainView.CurrentPage = page;
+        _mainView.PageSize = DefaultPageSize;
+        _mainView.TotalPages = totalPages;
+
+        // Репозиторий уведомляет наблюдателей (MainWindowView) о списке k-й страницы из n элементов
+        _repository.NotifyListUpdated(page, DefaultPageSize);
     }
 }

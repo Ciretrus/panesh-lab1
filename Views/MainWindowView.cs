@@ -6,9 +6,9 @@ using JewelryWorkshop.Observer;
 namespace JewelryWorkshop.Views;
 
 /// <summary>
-/// Класс главного окна (View) веб-приложения (ЛР3, пункты 1-3).
-/// Не содержит бизнес-логики: только отображает таблицу с краткой информацией (ClientShort),
-/// кнопки открытия окон добавления/редактирования и всплывающее окно с полной информацией (Client).
+/// Класс главного окна (View) веб-приложения (ЛР3, пункты 1-5).
+/// Не содержит бизнес-логики: отображает таблицу с краткой информацией (ClientShort),
+/// кнопки открытия окон просмотра, добавления, редактирования, удаления и модальное окно.
 /// </summary>
 public class MainWindowView : IRepositoryObserver
 {
@@ -20,6 +20,7 @@ public class MainWindowView : IRepositoryObserver
     public int CurrentPage { get; set; } = 1;
     public int PageSize { get; set; } = 5;
     public int TotalPages { get; set; } = 1;
+    public string? StatusMessage { get; set; }
 
     // --- Реализация интерфейса IRepositoryObserver ---
 
@@ -54,19 +55,21 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("  <title>Ювелирная мастерская — Список клиентов</title>");
         sb.AppendLine("  <style>");
         sb.AppendLine("    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 24px; }");
-        sb.AppendLine("    .container { max-width: 1020px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
+        sb.AppendLine("    .container { max-width: 1080px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
         sb.AppendLine("    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }");
         sb.AppendLine("    h1 { margin: 0; color: #2c3e50; font-size: 24px; }");
         sb.AppendLine("    .meta { color: #555; margin-bottom: 16px; }");
+        sb.AppendLine("    .status-box { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }");
         sb.AppendLine("    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }");
         sb.AppendLine("    th, td { border: 1px solid #dfe4ea; padding: 10px 14px; text-align: left; }");
         sb.AppendLine("    th { background: #2c3e50; color: #fff; }");
         sb.AppendLine("    tr:nth-child(even) { background: #f8f9fa; }");
         sb.AppendLine("    tr:hover { background: #eef3f8; }");
-        sb.AppendLine("    .btn { display: inline-block; padding: 6px 12px; border-radius: 5px; text-decoration: none; font-size: 13px; margin-right: 6px; }");
+        sb.AppendLine("    .btn { display: inline-block; padding: 6px 12px; border-radius: 5px; text-decoration: none; font-size: 13px; margin-right: 6px; border: none; cursor: pointer; }");
         sb.AppendLine("    .btn-primary { background: #3498db; color: #fff; }");
         sb.AppendLine("    .btn-success { background: #27ae60; color: #fff; padding: 9px 16px; font-size: 14px; font-weight: 600; }");
         sb.AppendLine("    .btn-warning { background: #e67e22; color: #fff; }");
+        sb.AppendLine("    .btn-danger { background: #e74c3c; color: #fff; }");
         sb.AppendLine("    .btn-secondary { background: #7f8c8d; color: #fff; }");
         sb.AppendLine("    .pagination { display: flex; gap: 8px; align-items: center; margin-top: 12px; }");
         sb.AppendLine("    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }");
@@ -83,6 +86,12 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine($"      <a class=\"btn btn-success\" href=\"/add?returnPage={CurrentPage}\" target=\"_blank\">+ Добавить клиента</a>");
         sb.AppendLine("    </div>");
         sb.AppendLine($"    <div class=\"meta\">Всего клиентов в базе: <strong>{_totalCount}</strong> | Страница {CurrentPage} из {TotalPages}</div>");
+
+        if (!string.IsNullOrWhiteSpace(StatusMessage))
+        {
+            sb.AppendLine($"    <div class=\"status-box\">{WebUtility.HtmlEncode(StatusMessage)}</div>");
+        }
+
         sb.AppendLine("    <table>");
         sb.AppendLine("      <thead>");
         sb.AppendLine("        <tr>");
@@ -112,6 +121,11 @@ public class MainWindowView : IRepositoryObserver
                 sb.AppendLine($"            <a class=\"btn btn-primary\" href=\"/?page={CurrentPage}&detailsId={client.Id}\">Окно поверх</a>");
                 sb.AppendLine($"            <a class=\"btn btn-secondary\" href=\"/details?id={client.Id}\" target=\"_blank\">В новой вкладке</a>");
                 sb.AppendLine($"            <a class=\"btn btn-warning\" href=\"/edit?id={client.Id}&returnPage={CurrentPage}\" target=\"_blank\">Редактировать</a>");
+                sb.AppendLine($"            <form method=\"POST\" action=\"/delete\" style=\"display:inline;\" onsubmit=\"return confirm('Удалить клиента #{client.Id}?');\">");
+                sb.AppendLine($"              <input type=\"hidden\" name=\"id\" value=\"{client.Id}\" />");
+                sb.AppendLine($"              <input type=\"hidden\" name=\"returnPage\" value=\"{CurrentPage}\" />");
+                sb.AppendLine("              <button type=\"submit\" class=\"btn btn-danger\">Удалить</button>");
+                sb.AppendLine("            </form>");
                 sb.AppendLine("          </td>");
                 sb.AppendLine("        </tr>");
             }
