@@ -3,7 +3,7 @@ using JewelryWorkshop.Models;
 namespace JewelryWorkshop.Repositories;
 
 /// <summary>
-/// Паттерн Адаптер (Adapter): включает класс Client_rep_DB в общую иерархию Client_rep_base (ЛР2, пункт 6).
+/// Паттерн Адаптер (Adapter): включает класс Client_rep_DB в общую иерархию Client_rep_base (ЛР2, пункт 6; ЛР3, пункт 7).
 /// Target — Client_rep_base, Adaptee — Client_rep_DB, Adapter — Client_rep_DB_Adapter.
 /// </summary>
 public class Client_rep_DB_Adapter : Client_rep_base
@@ -54,12 +54,23 @@ public class Client_rep_DB_Adapter : Client_rep_base
     }
 
     /// <summary>
-    /// e. Сортировать элементы по фамилии.
+    /// e. Сортировать элементы по выбранному полю предметной области (по фамилии).
     /// </summary>
     public override void SortByField()
     {
+        _dbRepository.SortByField();
         ReadAll();
         base.SortByField();
+    }
+
+    /// <summary>
+    /// Сброс сортировки к порядку по ID.
+    /// </summary>
+    public override void SortById()
+    {
+        _dbRepository.SortById();
+        ReadAll();
+        base.SortById();
     }
 
     /// <summary>
@@ -94,4 +105,3 @@ public class Client_rep_DB_Adapter : Client_rep_base
         return _dbRepository.GetCount();
     }
 }
-

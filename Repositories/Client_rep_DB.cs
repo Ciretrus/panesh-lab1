@@ -5,12 +5,13 @@ using JewelryWorkshop.Models;
 namespace JewelryWorkshop.Repositories;
 
 /// <summary>
-/// Репозиторий для работы с сущностью Client в БД PostgreSQL (ЛР2, пункт 5).
+/// Репозиторий для работы с сущностью Client в БД PostgreSQL (ЛР2, пункт 5; ЛР3, пункт 7).
 /// Использует делегацию обращения к БД через одиночку DatabaseConnection.
 /// </summary>
 public class Client_rep_DB
 {
     private readonly DatabaseConnection _db;
+    private bool _sortByField;
 
     public Client_rep_DB(string? connectionString = null)
     {
@@ -22,6 +23,22 @@ public class Client_rep_DB
     public Client_rep_DB(DatabaseConnection db)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
+    }
+
+    /// <summary>
+    /// Включить сортировку по выбранному полю предметной области (фамилия, имя, отчество).
+    /// </summary>
+    public void SortByField()
+    {
+        _sortByField = true;
+    }
+
+    /// <summary>
+    /// Сбросить сортировку к порядку по умолчанию (по ID).
+    /// </summary>
+    public void SortById()
+    {
+        _sortByField = false;
     }
 
     /// <summary>
@@ -54,10 +71,14 @@ public class Client_rep_DB
         if (n < 1)
             throw new ArgumentOutOfRangeException(nameof(n), "Количество элементов (n) должно быть больше или равно 1.");
 
-        const string sql = """
+        string orderByClause = _sortByField
+            ? "ORDER BY LOWER(last_name), LOWER(first_name), LOWER(COALESCE(middle_name, '')), id"
+            : "ORDER BY id";
+
+        string sql = $"""
             SELECT id, last_name, first_name, middle_name, phone, email, passport_series_number, address
             FROM clients
-            ORDER BY id
+            {orderByClause}
             LIMIT @limit OFFSET @offset;
             """;
 
@@ -155,10 +176,14 @@ public class Client_rep_DB
     /// </summary>
     public List<Client> GetAll()
     {
-        const string sql = """
+        string orderByClause = _sortByField
+            ? "ORDER BY LOWER(last_name), LOWER(first_name), LOWER(COALESCE(middle_name, '')), id"
+            : "ORDER BY id";
+
+        string sql = $"""
             SELECT id, last_name, first_name, middle_name, phone, email, passport_series_number, address
             FROM clients
-            ORDER BY id;
+            {orderByClause};
             """;
 
         DataTable table = _db.ExecuteQuery(sql);

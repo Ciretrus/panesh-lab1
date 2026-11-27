@@ -7,7 +7,7 @@ using JewelryWorkshop.Web;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-Console.WriteLine("=== Лабораторная работа 3: Пункт 5 (Удаление записи в MVC с уведомлением Наблюдателя) ===\n");
+Console.WriteLine("=== Лабораторная работа 3: Пункт 7 (Сортировка в MVC с использованием SortByField() из ЛР2) ===\n");
 
 // Инициализируем Модель (Репозиторий БД через Адаптер в иерархии Client_rep_base)
 var dbRepo = new Client_rep_DB();
@@ -32,16 +32,17 @@ var editClientController = new EditClientController(repository, formWindowView);
 
 if (args.Contains("--verify"))
 {
-    Client tempClient = repository.Add(new Client(1, "Удаляемый", "Клиент", null, "+79995556677", null, "0319 555666", null));
-    int countBefore = repository.GetCount();
-    string deleteHtml = mainController.HandleDeleteClient(new NameValueCollection
+    string sortedHtml = mainController.HandleMainPage(new NameValueCollection
     {
-        ["id"] = tempClient.Id.ToString(),
-        ["returnPage"] = "1"
+        ["page"] = "1",
+        ["sort"] = "field"
     });
-    int countAfter = repository.GetCount();
-    Console.WriteLine($"[VERIFY] Клиент ID={tempClient.Id} удалён через MainController: было {countBefore}, стало {countAfter}.");
-    Console.WriteLine($"[VERIFY] Главное окно обновилось через Наблюдатель: {deleteHtml.Contains("успешно удалён", StringComparison.Ordinal)}");
+    List<ClientShort> sortedList = repository.Get_k_n_short_list(1, 10);
+    Console.WriteLine($"[VERIFY] Выполнена сортировка через SortByField(): {sortedHtml.Contains("По фамилии (А–Я)", StringComparison.Ordinal)}");
+    foreach (ClientShort sc in sortedList)
+    {
+        Console.WriteLine($"  {sc}");
+    }
     return;
 }
 

@@ -5,9 +5,9 @@ using JewelryWorkshop.Views;
 namespace JewelryWorkshop.Controllers;
 
 /// <summary>
-/// Главный контроллер MVC (ЛР3, пункты 1-5).
-/// Содержит всю логику координации между Репозиторием (Model) и Окнами отображения (View).
-/// Подписывает представления на репозиторий через паттерн Наблюдатель.
+/// Главный контроллер MVC (ЛР3, пункты 1-7).
+/// Содержит всю логику координации между Репозиторием (Model) и Окнами отображения (View),
+/// включая сортировку с использованием метода SortByField() из ЛР2.
 /// </summary>
 public class MainController
 {
@@ -33,7 +33,7 @@ public class MainController
     }
 
     /// <summary>
-    /// Обработка открытия главной страницы (таблица краткой информации + опциональное модальное окно полной информации).
+    /// Обработка открытия главной страницы (таблица краткой информации + сортировка + опциональное модальное окно).
     /// </summary>
     public string HandleMainPage(NameValueCollection query)
     {
@@ -46,6 +46,14 @@ public class MainController
         }
 
         _mainView.StatusMessage = null;
+
+        // Обработка сортировки с использованием написанного в ЛР2 метода SortByField()
+        string? sortParam = query["sort"];
+        if (!string.IsNullOrWhiteSpace(sortParam))
+        {
+            ApplySorting(sortParam);
+        }
+
         RefreshMainViewPage(page);
 
         // Если запрошен просмотр полной информации во всплывающем окне поверх главного
@@ -115,6 +123,24 @@ public class MainController
         _mainView.ClearDetailsModal();
         RefreshMainViewPage(returnPage);
         return _mainView.RenderHtml();
+    }
+
+    private void ApplySorting(string sortMode)
+    {
+        if (string.Equals(sortMode, "field", StringComparison.OrdinalIgnoreCase))
+        {
+            _repository.SortByField();
+            _repository.WriteAll();
+            _mainView.CurrentSort = "field";
+            _mainView.StatusMessage = "Список отсортирован по фамилии (А–Я) с использованием метода SortByField() из ЛР2.";
+        }
+        else if (string.Equals(sortMode, "id", StringComparison.OrdinalIgnoreCase))
+        {
+            _repository.SortById();
+            _repository.WriteAll();
+            _mainView.CurrentSort = "id";
+            _mainView.StatusMessage = "Список отсортирован по ID.";
+        }
     }
 
     private void RefreshMainViewPage(int requestedPage)

@@ -6,9 +6,9 @@ using JewelryWorkshop.Observer;
 namespace JewelryWorkshop.Views;
 
 /// <summary>
-/// Класс главного окна (View) веб-приложения (ЛР3, пункты 1-5).
+/// Класс главного окна (View) веб-приложения (ЛР3, пункты 1-7).
 /// Не содержит бизнес-логики: отображает таблицу с краткой информацией (ClientShort),
-/// кнопки открытия окон просмотра, добавления, редактирования, удаления и модальное окно.
+/// панель сортировки, кнопки открытия окон просмотра, добавления, редактирования, удаления и модальное окно.
 /// </summary>
 public class MainWindowView : IRepositoryObserver
 {
@@ -20,6 +20,7 @@ public class MainWindowView : IRepositoryObserver
     public int CurrentPage { get; set; } = 1;
     public int PageSize { get; set; } = 5;
     public int TotalPages { get; set; } = 1;
+    public string CurrentSort { get; set; } = "id";
     public string? StatusMessage { get; set; }
 
     // --- Реализация интерфейса IRepositoryObserver ---
@@ -47,6 +48,10 @@ public class MainWindowView : IRepositoryObserver
     /// </summary>
     public string RenderHtml()
     {
+        string sortLabel = string.Equals(CurrentSort, "field", StringComparison.OrdinalIgnoreCase)
+            ? "По фамилии (А–Я)"
+            : "По ID (по умолчанию)";
+
         var sb = new StringBuilder();
         sb.AppendLine("<!DOCTYPE html>");
         sb.AppendLine("<html lang=\"ru\">");
@@ -57,8 +62,9 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 24px; }");
         sb.AppendLine("    .container { max-width: 1080px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
         sb.AppendLine("    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }");
+        sb.AppendLine("    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; background: #f8f9fa; padding: 10px 14px; border-radius: 6px; border: 1px solid #e2e6ea; }");
         sb.AppendLine("    h1 { margin: 0; color: #2c3e50; font-size: 24px; }");
-        sb.AppendLine("    .meta { color: #555; margin-bottom: 16px; }");
+        sb.AppendLine("    .meta { color: #555; }");
         sb.AppendLine("    .status-box { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }");
         sb.AppendLine("    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }");
         sb.AppendLine("    th, td { border: 1px solid #dfe4ea; padding: 10px 14px; text-align: left; }");
@@ -85,7 +91,16 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("      <h1>Ювелирная мастерская — Клиенты (Краткая информация)</h1>");
         sb.AppendLine($"      <a class=\"btn btn-success\" href=\"/add?returnPage={CurrentPage}\" target=\"_blank\">+ Добавить клиента</a>");
         sb.AppendLine("    </div>");
-        sb.AppendLine($"    <div class=\"meta\">Всего клиентов в базе: <strong>{_totalCount}</strong> | Страница {CurrentPage} из {TotalPages}</div>");
+
+        sb.AppendLine("    <div class=\"toolbar\">");
+        sb.AppendLine($"      <div class=\"meta\">Всего клиентов: <strong>{_totalCount}</strong> | Страница {CurrentPage} из {TotalPages} | Сортировка: <strong>{sortLabel}</strong></div>");
+        sb.AppendLine("      <div>");
+        string sortFieldBtnClass = string.Equals(CurrentSort, "field", StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-secondary";
+        string sortIdBtnClass = string.Equals(CurrentSort, "id", StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-secondary";
+        sb.AppendLine($"        <a class=\"btn {sortFieldBtnClass}\" href=\"/?page=1&sort=field\">Сортировать по фамилии (А–Я)</a>");
+        sb.AppendLine($"        <a class=\"btn {sortIdBtnClass}\" href=\"/?page=1&sort=id\">По ID</a>");
+        sb.AppendLine("      </div>");
+        sb.AppendLine("    </div>");
 
         if (!string.IsNullOrWhiteSpace(StatusMessage))
         {

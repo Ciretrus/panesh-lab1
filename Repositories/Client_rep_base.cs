@@ -4,8 +4,8 @@ using JewelryWorkshop.Observer;
 namespace JewelryWorkshop.Repositories;
 
 /// <summary>
-/// Базовый абстрактный класс репозитория клиентов (ЛР2, пункт 3; ЛР3, пункт 1 — Subject паттерна Наблюдатель).
-/// Инкапсулирует общую логику работы со списком сущностей и механизм уведомления наблюдателей.
+/// Базовый абстрактный класс репозитория клиентов (ЛР2, пункт 3; ЛР3, пункты 1-7 — Subject паттерна Наблюдатель).
+/// Инкапсулирует общую логику работы со списком сущностей, сортировку и механизм уведомления наблюдателей.
 /// </summary>
 public abstract class Client_rep_base : IObservableRepository
 {
@@ -110,6 +110,16 @@ public abstract class Client_rep_base : IObservableRepository
             .OrderBy(c => c.LastName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => c.FirstName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => c.MiddleName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Сортировка элементов по ID (порядок по умолчанию).
+    /// </summary>
+    public virtual void SortById()
+    {
+        Clients = Clients
+            .OrderBy(c => c.Id)
             .ToList();
     }
 
