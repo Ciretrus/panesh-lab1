@@ -7,7 +7,7 @@ using JewelryWorkshop.Web;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-Console.WriteLine("=== Лабораторная работа 3: Пункт 2 (Добавление клиента в новом окне/вкладке с отдельным контроллером MVC) ===\n");
+Console.WriteLine("=== Лабораторная работа 3: Пункт 3 (Редактирование клиента в новой вкладке/окне с отдельным контроллером MVC) ===\n");
 
 // Инициализируем Модель (Репозиторий БД через Адаптер в иерархии Client_rep_base)
 var dbRepo = new Client_rep_DB();
@@ -26,28 +26,36 @@ if (repository.GetCount() == 0)
 var mainView = new MainWindowView();
 var detailsView = new ClientDetailsView();
 var addClientView = new AddClientWindowView();
+var editClientView = new EditClientWindowView();
 
 var mainController = new MainController(repository, mainView, detailsView);
 var addClientController = new AddClientController(repository, addClientView);
+var editClientController = new EditClientController(repository, editClientView);
 
 if (args.Contains("--verify"))
 {
-    string getFormHtml = addClientController.HandleGetForm(new NameValueCollection { ["returnPage"] = "1" });
-    string invalidPostHtml = addClientController.HandlePostForm(new NameValueCollection
+    int firstId = repository.Get_k_n_short_list(1, 1)[0].Id;
+    string editFormHtml = editClientController.HandleGetForm(new NameValueCollection
     {
-        ["returnPage"] = "1",
-        ["lastName"] = "Тестов123",
-        ["firstName"] = "Тест",
-        ["phone"] = "123",
-        ["passportSeriesNumber"] = "000"
+        ["id"] = firstId.ToString(),
+        ["returnPage"] = "1"
     });
-    Console.WriteLine($"[VERIFY] Форма добавления открыта ({getFormHtml.Length} символов).");
-    Console.WriteLine($"[VERIFY] Валидация некорректного ввода сработала: {invalidPostHtml.Contains("Ошибка валидации", StringComparison.Ordinal)}");
+    string invalidEditHtml = editClientController.HandlePostForm(new NameValueCollection
+    {
+        ["id"] = firstId.ToString(),
+        ["returnPage"] = "1",
+        ["lastName"] = "НевернаяФамилия123",
+        ["firstName"] = "Иван",
+        ["phone"] = "+79990001122",
+        ["passportSeriesNumber"] = "0315 111222"
+    });
+    Console.WriteLine($"[VERIFY] Форма редактирования для ID={firstId} открыта ({editFormHtml.Length} символов).");
+    Console.WriteLine($"[VERIFY] Валидация при редактировании сработала: {invalidEditHtml.Contains("Ошибка валидации", StringComparison.Ordinal)}");
     return;
 }
 
 const string url = "http://localhost:5000/";
-using var server = new SimpleHttpServer(url, mainController, addClientController);
+using var server = new SimpleHttpServer(url, mainController, addClientController, editClientController);
 using var cts = new CancellationTokenSource();
 
 Console.CancelKeyPress += (_, e) =>

@@ -8,25 +8,32 @@ namespace JewelryWorkshop.Web;
 
 /// <summary>
 /// Легковесный HTTP-сервер без использования внешних web-фреймворков (на базе стандартного HttpListener).
-/// Перенаправляет HTTP-запросы в контроллеры MVC (ЛР3, пункты 1-2).
+/// Перенаправляет HTTP-запросы в контроллеры MVC (ЛР3, пункты 1-3).
 /// </summary>
 public sealed class SimpleHttpServer : IDisposable
 {
     private readonly HttpListener _listener = new();
     private readonly MainController _mainController;
     private readonly AddClientController _addClientController;
+    private readonly EditClientController _editClientController;
 
-    public SimpleHttpServer(string prefix, MainController mainController, AddClientController addClientController)
+    public SimpleHttpServer(
+        string prefix,
+        MainController mainController,
+        AddClientController addClientController,
+        EditClientController editClientController)
     {
         if (string.IsNullOrWhiteSpace(prefix))
             throw new ArgumentException("Префикс URL не может быть пустым.", nameof(prefix));
 
         ArgumentNullException.ThrowIfNull(mainController);
         ArgumentNullException.ThrowIfNull(addClientController);
+        ArgumentNullException.ThrowIfNull(editClientController);
 
         _listener.Prefixes.Add(prefix);
         _mainController = mainController;
         _addClientController = addClientController;
+        _editClientController = editClientController;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -89,6 +96,18 @@ public sealed class SimpleHttpServer : IDisposable
                 else
                 {
                     html = _addClientController.HandleGetForm(request.QueryString);
+                }
+            }
+            else if (string.Equals(path, "/edit", StringComparison.OrdinalIgnoreCase))
+            {
+                if (method == "POST")
+                {
+                    NameValueCollection formData = ReadFormData(request);
+                    html = _editClientController.HandlePostForm(formData);
+                }
+                else
+                {
+                    html = _editClientController.HandleGetForm(request.QueryString);
                 }
             }
             else

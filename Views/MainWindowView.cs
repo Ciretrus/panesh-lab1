@@ -6,9 +6,9 @@ using JewelryWorkshop.Observer;
 namespace JewelryWorkshop.Views;
 
 /// <summary>
-/// Класс главного окна (View) веб-приложения (ЛР3, пункты 1-2).
+/// Класс главного окна (View) веб-приложения (ЛР3, пункты 1-3).
 /// Не содержит бизнес-логики: только отображает таблицу с краткой информацией (ClientShort),
-/// кнопку открытия нового окна добавления и всплывающее окно с полной информацией (Client).
+/// кнопки открытия окон добавления/редактирования и всплывающее окно с полной информацией (Client).
 /// </summary>
 public class MainWindowView : IRepositoryObserver
 {
@@ -54,7 +54,7 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("  <title>Ювелирная мастерская — Список клиентов</title>");
         sb.AppendLine("  <style>");
         sb.AppendLine("    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 24px; }");
-        sb.AppendLine("    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
+        sb.AppendLine("    .container { max-width: 1020px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
         sb.AppendLine("    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }");
         sb.AppendLine("    h1 { margin: 0; color: #2c3e50; font-size: 24px; }");
         sb.AppendLine("    .meta { color: #555; margin-bottom: 16px; }");
@@ -66,6 +66,7 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("    .btn { display: inline-block; padding: 6px 12px; border-radius: 5px; text-decoration: none; font-size: 13px; margin-right: 6px; }");
         sb.AppendLine("    .btn-primary { background: #3498db; color: #fff; }");
         sb.AppendLine("    .btn-success { background: #27ae60; color: #fff; padding: 9px 16px; font-size: 14px; font-weight: 600; }");
+        sb.AppendLine("    .btn-warning { background: #e67e22; color: #fff; }");
         sb.AppendLine("    .btn-secondary { background: #7f8c8d; color: #fff; }");
         sb.AppendLine("    .pagination { display: flex; gap: 8px; align-items: center; margin-top: 12px; }");
         sb.AppendLine("    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }");
@@ -89,7 +90,7 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("          <th>Фамилия И. О.</th>");
         sb.AppendLine("          <th>Телефон</th>");
         sb.AppendLine("          <th>Серия и номер паспорта</th>");
-        sb.AppendLine("          <th>Полная информация</th>");
+        sb.AppendLine("          <th>Действия</th>");
         sb.AppendLine("        </tr>");
         sb.AppendLine("      </thead>");
         sb.AppendLine("      <tbody>");
@@ -110,6 +111,7 @@ public class MainWindowView : IRepositoryObserver
                 sb.AppendLine("          <td>");
                 sb.AppendLine($"            <a class=\"btn btn-primary\" href=\"/?page={CurrentPage}&detailsId={client.Id}\">Окно поверх</a>");
                 sb.AppendLine($"            <a class=\"btn btn-secondary\" href=\"/details?id={client.Id}\" target=\"_blank\">В новой вкладке</a>");
+                sb.AppendLine($"            <a class=\"btn btn-warning\" href=\"/edit?id={client.Id}&returnPage={CurrentPage}\" target=\"_blank\">Редактировать</a>");
                 sb.AppendLine("          </td>");
                 sb.AppendLine("        </tr>");
             }
