@@ -8,7 +8,7 @@ namespace JewelryWorkshop.Web;
 
 /// <summary>
 /// Легковесный HTTP-сервер без использования внешних web-фреймворков (на базе стандартного HttpListener).
-/// Перенаправляет HTTP-запросы в контроллеры MVC (ЛР3, пункты 1-5).
+/// Маршрутизирует запросы ко всем контроллерам MVC предметной области "Ювелирная мастерская" (ЛР3–ЛР4).
 /// </summary>
 public sealed class SimpleHttpServer : IDisposable
 {
@@ -16,12 +16,18 @@ public sealed class SimpleHttpServer : IDisposable
     private readonly MainController _mainController;
     private readonly AddClientController _addClientController;
     private readonly EditClientController _editClientController;
+    private readonly MaterialController _materialController;
+    private readonly ProductTypeController _productTypeController;
+    private readonly OrderController _orderController;
 
     public SimpleHttpServer(
         string prefix,
         MainController mainController,
         AddClientController addClientController,
-        EditClientController editClientController)
+        EditClientController editClientController,
+        MaterialController materialController,
+        ProductTypeController productTypeController,
+        OrderController orderController)
     {
         if (string.IsNullOrWhiteSpace(prefix))
             throw new ArgumentException("Префикс URL не может быть пустым.", nameof(prefix));
@@ -29,11 +35,17 @@ public sealed class SimpleHttpServer : IDisposable
         ArgumentNullException.ThrowIfNull(mainController);
         ArgumentNullException.ThrowIfNull(addClientController);
         ArgumentNullException.ThrowIfNull(editClientController);
+        ArgumentNullException.ThrowIfNull(materialController);
+        ArgumentNullException.ThrowIfNull(productTypeController);
+        ArgumentNullException.ThrowIfNull(orderController);
 
         _listener.Prefixes.Add(prefix);
         _mainController = mainController;
         _addClientController = addClientController;
         _editClientController = editClientController;
+        _materialController = materialController;
+        _productTypeController = productTypeController;
+        _orderController = orderController;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -73,54 +85,97 @@ public sealed class SimpleHttpServer : IDisposable
 
         try
         {
-            string path = request.Url?.AbsolutePath ?? "/";
+            string path = (request.Url?.AbsolutePath ?? "/").TrimEnd('/');
+            if (string.IsNullOrEmpty(path))
+            {
+                path = "/";
+            }
+
             string method = request.HttpMethod.ToUpperInvariant();
             string html;
             int statusCode = 200;
 
-            if (string.Equals(path, "/", StringComparison.OrdinalIgnoreCase))
+            switch (path.ToLowerInvariant())
             {
-                html = _mainController.HandleMainPage(request.QueryString);
-            }
-            else if (string.Equals(path, "/details", StringComparison.OrdinalIgnoreCase))
-            {
-                html = _mainController.HandleDetailsTab(request.QueryString);
-            }
-            else if (string.Equals(path, "/add", StringComparison.OrdinalIgnoreCase))
-            {
-                if (method == "POST")
-                {
-                    NameValueCollection formData = ReadFormData(request);
-                    html = _addClientController.HandlePostForm(formData);
-                }
-                else
-                {
-                    html = _addClientController.HandleGetForm(request.QueryString);
-                }
-            }
-            else if (string.Equals(path, "/edit", StringComparison.OrdinalIgnoreCase))
-            {
-                if (method == "POST")
-                {
-                    NameValueCollection formData = ReadFormData(request);
-                    html = _editClientController.HandlePostForm(formData);
-                }
-                else
-                {
-                    html = _editClientController.HandleGetForm(request.QueryString);
-                }
-            }
-            else if (string.Equals(path, "/delete", StringComparison.OrdinalIgnoreCase))
-            {
-                NameValueCollection parameters = method == "POST"
-                    ? ReadFormData(request)
-                    : request.QueryString;
-                html = _mainController.HandleDeleteClient(parameters);
-            }
-            else
-            {
-                statusCode = 404;
-                html = "<html><body><h1>404 — Страница не найдена</h1><a href=\"/\">На главную</a></body></html>";
+                // --- Клиенты (ЛР3) ---
+                case "/":
+                    html = _mainController.HandleMainPage(request.QueryString);
+                    break;
+                case "/details":
+                    html = _mainController.HandleDetailsTab(request.QueryString);
+                    break;
+                case "/add":
+                    html = method == "POST"
+                        ? _addClientController.HandlePostForm(ReadFormData(request))
+                        : _addClientController.HandleGetForm(request.QueryString);
+                    break;
+                case "/edit":
+                    html = method == "POST"
+                        ? _editClientController.HandlePostForm(ReadFormData(request))
+                        : _editClientController.HandleGetForm(request.QueryString);
+                    break;
+                case "/delete":
+                    html = _mainController.HandleDeleteClient(method == "POST" ? ReadFormData(request) : request.QueryString);
+                    break;
+
+                // --- Материалы (ЛР4) ---
+                case "/materials":
+                    html = _materialController.HandleList();
+                    break;
+                case "/materials/add":
+                    html = method == "POST"
+                        ? _materialController.HandlePostAdd(ReadFormData(request))
+                        : _materialController.HandleGetAdd();
+                    break;
+                case "/materials/edit":
+                    html = method == "POST"
+                        ? _materialController.HandlePostEdit(ReadFormData(request))
+                        : _materialController.HandleGetEdit(request.QueryString);
+                    break;
+                case "/materials/delete":
+                    html = _materialController.HandleDelete(method == "POST" ? ReadFormData(request) : request.QueryString);
+                    break;
+
+                // --- Типы изделий (ЛР4) ---
+                case "/product-types":
+                    html = _productTypeController.HandleList();
+                    break;
+                case "/product-types/add":
+                    html = method == "POST"
+                        ? _productTypeController.HandlePostAdd(ReadFormData(request))
+                        : _productTypeController.HandleGetAdd();
+                    break;
+                case "/product-types/edit":
+                    html = method == "POST"
+                        ? _productTypeController.HandlePostEdit(ReadFormData(request))
+                        : _productTypeController.HandleGetEdit(request.QueryString);
+                    break;
+                case "/product-types/delete":
+                    html = _productTypeController.HandleDelete(method == "POST" ? ReadFormData(request) : request.QueryString);
+                    break;
+
+                // --- Заказы (ЛР4) ---
+                case "/orders":
+                    html = _orderController.HandleList(request.QueryString);
+                    break;
+                case "/orders/add":
+                    html = method == "POST"
+                        ? _orderController.HandlePostAdd(ReadFormData(request))
+                        : _orderController.HandleGetAdd();
+                    break;
+                case "/orders/edit":
+                    html = method == "POST"
+                        ? _orderController.HandlePostEdit(ReadFormData(request))
+                        : _orderController.HandleGetEdit(request.QueryString);
+                    break;
+                case "/orders/delete":
+                    html = _orderController.HandleDelete(method == "POST" ? ReadFormData(request) : request.QueryString);
+                    break;
+
+                default:
+                    statusCode = 404;
+                    html = "<html><body><h1>404 — Страница не найдена</h1><a href=\"/\">На главную</a></body></html>";
+                    break;
             }
 
             WriteHtmlResponse(response, html, statusCode);

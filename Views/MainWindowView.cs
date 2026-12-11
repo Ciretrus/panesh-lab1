@@ -22,6 +22,7 @@ public class MainWindowView : IRepositoryObserver
     public int TotalPages { get; set; } = 1;
     public string CurrentSort { get; set; } = "id";
     public string? StatusMessage { get; set; }
+    public string? ErrorMessage { get; set; }
 
     // --- Реализация интерфейса IRepositoryObserver ---
 
@@ -61,11 +62,13 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("  <style>");
         sb.AppendLine("    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 24px; }");
         sb.AppendLine("    .container { max-width: 1080px; margin: 0 auto; background: #fff; padding: 24px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }");
+        NavigationHelper.AppendNavigationStyles(sb);
         sb.AppendLine("    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }");
         sb.AppendLine("    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; background: #f8f9fa; padding: 10px 14px; border-radius: 6px; border: 1px solid #e2e6ea; }");
         sb.AppendLine("    h1 { margin: 0; color: #2c3e50; font-size: 24px; }");
         sb.AppendLine("    .meta { color: #555; }");
         sb.AppendLine("    .status-box { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }");
+        sb.AppendLine("    .error-box { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }");
         sb.AppendLine("    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }");
         sb.AppendLine("    th, td { border: 1px solid #dfe4ea; padding: 10px 14px; text-align: left; }");
         sb.AppendLine("    th { background: #2c3e50; color: #fff; }");
@@ -87,6 +90,7 @@ public class MainWindowView : IRepositoryObserver
         sb.AppendLine("</head>");
         sb.AppendLine("<body>");
         sb.AppendLine("  <div class=\"container\">");
+        NavigationHelper.AppendNavigationBar(sb, "clients");
         sb.AppendLine("    <div class=\"header-bar\">");
         sb.AppendLine("      <h1>Ювелирная мастерская — Клиенты (Краткая информация)</h1>");
         sb.AppendLine($"      <a class=\"btn btn-success\" href=\"/add?returnPage={CurrentPage}\" target=\"_blank\">+ Добавить клиента</a>");
@@ -105,6 +109,11 @@ public class MainWindowView : IRepositoryObserver
         if (!string.IsNullOrWhiteSpace(StatusMessage))
         {
             sb.AppendLine($"    <div class=\"status-box\">{WebUtility.HtmlEncode(StatusMessage)}</div>");
+        }
+
+        if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            sb.AppendLine($"    <div class=\"error-box\">{WebUtility.HtmlEncode(ErrorMessage)}</div>");
         }
 
         sb.AppendLine("    <table>");

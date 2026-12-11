@@ -155,7 +155,9 @@ public class Order_rep_DB
         int clientId = Convert.ToInt32(row["client_id"], CultureInfo.InvariantCulture);
         int productTypeId = Convert.ToInt32(row["product_type_id"], CultureInfo.InvariantCulture);
         int materialId = Convert.ToInt32(row["material_id"], CultureInfo.InvariantCulture);
-        DateOnly orderDate = DateOnly.FromDateTime(Convert.ToDateTime(row["order_date"], CultureInfo.InvariantCulture));
+        DateOnly orderDate = row["order_date"] is DateOnly dateOnly
+            ? dateOnly
+            : DateOnly.FromDateTime(Convert.ToDateTime(row["order_date"], CultureInfo.InvariantCulture));
         decimal weightGrams = Convert.ToDecimal(row["weight_grams"], CultureInfo.InvariantCulture);
         decimal totalPrice = Convert.ToDecimal(row["total_price"], CultureInfo.InvariantCulture);
         string status = Convert.ToString(row["status"], CultureInfo.InvariantCulture)!;

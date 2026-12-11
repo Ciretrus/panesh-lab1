@@ -46,6 +46,7 @@ public class MainController
         }
 
         _mainView.StatusMessage = null;
+        _mainView.ErrorMessage = null;
 
         // Обработка сортировки с использованием написанного в ЛР2 метода SortByField()
         string? sortParam = query["sort"];
@@ -102,22 +103,32 @@ public class MainController
             returnPage = parsedPage;
         }
 
+        _mainView.StatusMessage = null;
+        _mainView.ErrorMessage = null;
+
         if (int.TryParse(parameters["id"], out int clientId))
         {
-            bool deleted = _repository.DeleteById(clientId);
-            if (deleted)
+            try
             {
-                _repository.WriteAll();
-                _mainView.StatusMessage = $"Клиент #{clientId} успешно удалён.";
+                bool deleted = _repository.DeleteById(clientId);
+                if (deleted)
+                {
+                    _repository.WriteAll();
+                    _mainView.StatusMessage = $"Клиент #{clientId} успешно удалён.";
+                }
+                else
+                {
+                    _mainView.ErrorMessage = $"Клиент #{clientId} не найден.";
+                }
             }
-            else
+            catch (Exception)
             {
-                _mainView.StatusMessage = $"Клиент #{clientId} не найден.";
+                _mainView.ErrorMessage = $"Невозможно удалить клиента #{clientId}: на него оформлены заказы в мастерской.";
             }
         }
         else
         {
-            _mainView.StatusMessage = "Некорректный ID клиента для удаления.";
+            _mainView.ErrorMessage = "Некорректный ID клиента для удаления.";
         }
 
         _mainView.ClearDetailsModal();
