@@ -130,7 +130,7 @@ public sealed class DatabaseConnection
             }
         }
 
-        const string createTableSql = """
+        const string createTablesSql = """
             CREATE TABLE IF NOT EXISTS clients (
                 id SERIAL PRIMARY KEY,
                 last_name VARCHAR(60) NOT NULL,
@@ -141,9 +141,32 @@ public sealed class DatabaseConnection
                 passport_series_number VARCHAR(20) NOT NULL UNIQUE,
                 address VARCHAR(255)
             );
+
+            CREATE TABLE IF NOT EXISTS materials (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(100) NOT NULL UNIQUE,
+                unit_price NUMERIC(12, 2) NOT NULL CHECK (unit_price > 0)
+            );
+
+            CREATE TABLE IF NOT EXISTS product_types (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(50) NOT NULL UNIQUE,
+                base_work_price NUMERIC(12, 2) NOT NULL CHECK (base_work_price >= 0)
+            );
+
+            CREATE TABLE IF NOT EXISTS orders (
+                id SERIAL PRIMARY KEY,
+                client_id INT NOT NULL REFERENCES clients(id) ON DELETE RESTRICT,
+                product_type_id INT NOT NULL REFERENCES product_types(id) ON DELETE RESTRICT,
+                material_id INT NOT NULL REFERENCES materials(id) ON DELETE RESTRICT,
+                order_date DATE NOT NULL DEFAULT CURRENT_DATE,
+                weight_grams NUMERIC(8, 3) NOT NULL CHECK (weight_grams > 0),
+                total_price NUMERIC(12, 2) NOT NULL CHECK (total_price > 0),
+                status VARCHAR(30) NOT NULL DEFAULT 'Принят'
+            );
             """;
 
-        ExecuteNonQuery(createTableSql);
+        ExecuteNonQuery(createTablesSql);
     }
 }
 
